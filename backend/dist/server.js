@@ -1,11 +1,10 @@
 import express from "express";
 import cors from "cors";
-import * as helmetModule from "helmet";
+import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import { getSupabasePublic } from "./config/supabase.js";
 import { errorHandler } from "./middleware/error.middleware.js";
-const helmet = helmetModule.default;
 const app = express();
 app.use(helmet());
 app.use(cors({
