@@ -19,9 +19,27 @@ Next.js App Router project for the public, indexable Good Realty website. It fol
 - `robots.txt` and `sitemap.xml`
 
 ## Before production
+The public website is connected to a shared local persistent store and versioned API. The store is intentionally file-backed for local development and preview use; production should use Supabase/Postgres with migrations and RLS before launch.
 
-This is the public website frontend scaffold. The workspace began empty, so inventory and imagery are preview content, not verified listings. Replace them with approved homes and media before publication. The legal pages are explicitly marked for counsel review.
+Demo accounts:
 
-The sign-in and registration routes are visual previews only: account fields are disabled, and no code is sent or account created. The PRD's shared API, Supabase constraints and RLS, verified listing workflows, real auth/session hand-off, buyer/lister/member app, admin console, media pipeline, enquiry/viewing persistence, WhatsApp/SMS/email providers, CMS, verified company contacts, Cloudflare/Vercel host configuration and production monitoring still need implementation or connection. Configure the authorized WhatsApp number, office/contact details, final brand fonts, hosting domains and the `app.goodrealty.in` integration before go-live.
+- Admin: `admin@goodrealty.in` / `GoodRealty@2026`
+- Seller: `seller@goodrealty.in` / `Seller@2026`
+
+Role routes:
+
+- Buyer: `/buyer`
+- Seller/lister: `/seller`
+- Admin: `/admin`
+
+API: `/api/v1`, health check `/api/v1/health`, OpenAPI description `/api/v1/openapi`.
+
+Implemented workflows include secure cookie sessions, buyer and seller registration, public listing search, ₹5 crore server validation, seller draft creation and submission, admin approval/change/rejection decisions, enquiries, viewings, saved homes and verification queues. Replace seed inventory and imagery with production-approved listings before publication.
+
+External production services still require credentials and deployment configuration: Supabase, Cloudflare R2, domain DNS, WhatsApp, SMS, email, Razorpay, RERA verification, analytics and monitoring. Legal pages remain placeholders for counsel review.
 
 The homepage omits the reference site's third-party agency logo strip, as the PRD requires written permission for each relationship before displaying it. Only Gurugram, Delhi and Noida appear in launch city navigation.
+
+## Email signup verification
+
+Create a Resend account, verify your sending domain and set RESEND_API_KEY and OTP_FROM_EMAIL in .env.local. Restart the Next.js server after changing environment variables. Signup sends a six-digit code valid for five minutes. Accounts are created only after verification. Resend is limited to once per minute and five sends per hour per email.
