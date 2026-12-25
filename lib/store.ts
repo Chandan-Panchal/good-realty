@@ -268,7 +268,7 @@ const applicationStateId = "primary";
 const remoteVersions = new WeakMap<Store, number>();
 
 function usesSupabaseStore() {
-  return process.env.NODE_ENV === "production";
+  return process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
 }
 
 function getSupabaseStoreClient() {

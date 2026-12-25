@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "./supabase/admin";
 const mediaBucket = "good-realty-media";
 
 function isProduction() {
-  return process.env.NODE_ENV === "production";
+  return process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
 }
 
 function getMediaPath(id: string) {

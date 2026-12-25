@@ -1,6 +1,6 @@
 # Production storage setup
 
-The filesystem store remains available for local development. In `NODE_ENV=production`, application state is stored in the `good_realty_app_state` Supabase Postgres table, and media uploads are stored in the private `good-realty-media` Supabase Storage bucket. There is no production filesystem fallback or temporary-file persistence.
+The filesystem store remains available for local development. In `NODE_ENV=production` or whenever the app runs on Vercel (`VERCEL=1`), application state is stored in the `good_realty_app_state` Supabase Postgres table, and media uploads are stored in the private `good-realty-media` Supabase Storage bucket. There is no production filesystem fallback or temporary-file persistence.
 
 The JSONB row preserves the existing application `Store` shape, including the custom authentication/session data and listing/admin workflows. It is protected by RLS and server-side access using the Supabase secret key. Writes use a version check so concurrent updates cannot silently replace newer state. A version conflict fails the request rather than losing data.
 
@@ -30,4 +30,4 @@ Do not expose `SUPABASE_SECRET_KEY` to browser code. Do not make `good-realty-me
 
 ## Local development
 
-Without `NODE_ENV=production`, reads and writes continue to use `.data/store.json` and `.data/media/`. The production migration script is a separate, explicit operation and is not run by the app or build.
+Outside production and Vercel, reads and writes continue to use `.data/store.json` and `.data/media/`. The production migration script is a separate, explicit operation and is not run by the app or build.
