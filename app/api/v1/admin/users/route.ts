@@ -7,7 +7,7 @@ import { generateTotpSecret, verifySameOrigin } from "@/lib/security";
 export async function GET() {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access is required." }, { status: 403 });
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({
     code: "OK",
     data: store.users.map(({ passwordHash, twoFactorSecret, ...user }) => user),
@@ -31,7 +31,7 @@ export async function PATCH(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid user update." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find((item) => item.id === parsed.data.userId && !item.deletedAt);
   if (!user) return NextResponse.json({ code: "NOT_FOUND", message: "User not found." }, { status: 404 });
   if (user.id === admin.id && parsed.data.suspended === true) {
@@ -65,7 +65,7 @@ export async function PATCH(request: NextRequest) {
       resetTwoFactor: parsed.data.resetTwoFactor,
     }),
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({
     code: "OK",
     data: { id: user.id, suspended: user.suspended, roles: user.roles, ...(rotatedSecret ? { newTotpSecret: rotatedSecret } : {}) },

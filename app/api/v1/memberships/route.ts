@@ -8,7 +8,7 @@ import { dispatchNotification, notifyAllAdmins } from "@/lib/services/notificati
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const membership = store.memberships.find((m) => m.userId === user.id) || null;
   const rm = membership?.relationshipManagerId
     ? store.users.find((u) => u.id === membership.relationshipManagerId)
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Please complete the membership application." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const now = new Date().toISOString();
   store.memberships = store.memberships.filter((item) => item.userId !== user.id);
   const record = {
@@ -83,6 +83,6 @@ export async function POST(request: NextRequest) {
     },
     store
   );
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: record }, { status: 201 });
 }

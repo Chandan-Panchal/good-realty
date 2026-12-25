@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Enter your identifier and 6-digit code." }, { status: 400 });
   }
   const cleanId = parsed.data.identifier.toLowerCase().replace(/^\+91/, "").trim();
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find(
     (u) => !u.deletedAt && !u.suspended && (u.email.toLowerCase() === cleanId || u.phone === cleanId)
   );
@@ -37,12 +37,12 @@ export async function POST(request: NextRequest) {
   }
   challenge.attempts += 1;
   if (!matchesCode(parsed.data.code, challenge.codeHash)) {
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ code: "INVALID_CODE", message: "Incorrect verification code." }, { status: 400 });
   }
   user.phoneVerifiedAt ||= new Date().toISOString();
   store.otpChallenges = store.otpChallenges?.filter((c) => c.id !== challenge.id);
-  writeStore(store);
+  await writeStore(store);
 
   const { token, maxAgeSec } = await createSession(user.id, {
     scope: "app",

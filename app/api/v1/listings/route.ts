@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
 export async function GET(request: NextRequest) {
-  const store = readStore();
+  const store = await readStore();
   const search = request.nextUrl.searchParams;
   const city = search.get("city")?.toLowerCase();
   const locality = search.get("locality")?.toLowerCase();
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     createdAt: now,
     updatedAt: now,
   };
-  const store = readStore();
+  const store = await readStore();
   if (
     [...listing.images, ...listing.floorPlans, ...listing.videos].some(
       (url) =>
@@ -99,6 +99,6 @@ export async function POST(request: NextRequest) {
     newStatus: "DRAFT",
     reason: "Draft created",
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: listing }, { status: 201 });
 }

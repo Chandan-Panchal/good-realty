@@ -12,7 +12,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const { id } = await context.params;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in to continue." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((item) => item.id === id && !item.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
   if (listing.ownerId !== user.id) {
@@ -54,6 +54,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     },
     store
   );
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: listing });
 }

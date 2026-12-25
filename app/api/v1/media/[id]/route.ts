@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
 import { getSessionUser, getAdminSessionUser } from "@/lib/auth";
 import { readStore } from "@/lib/store";
+import { readMedia } from "@/lib/media-storage";
 
 export const runtime = "nodejs";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^media-[a-f0-9-]+$/.test(id)) return new NextResponse(null, { status: 404 });
-  const store = readStore();
+  const store = await readStore();
   const media = store.media?.find((m) => m.id === id);
   if (!media) return new NextResponse(null, { status: 404 });
   const url = "/api/v1/media/" + id;
@@ -53,9 +52,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     }
   }
 
-  const file = path.join(process.cwd(), ".data", "media", id);
-  if (!fs.existsSync(file)) return new NextResponse(null, { status: 404 });
-  return new NextResponse(new Uint8Array(fs.readFileSync(file)), {
+  const bytes = await readMedia(id);
+  if (!bytes) return new NextResponse(null, { status: 404 });
+  const body = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(body).set(bytes);
+  return new NextResponse(body, {
     headers: {
       "Content-Type": media.type,
       "X-Content-Type-Options": "nosniff",

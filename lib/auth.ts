@@ -13,7 +13,7 @@ export async function createSession(
   userId: string,
   options?: { scope?: "app" | "admin"; twoFactorVerified?: boolean; userAgent?: string; ipAddress?: string }
 ) {
-  const store = readStore();
+  const store = await readStore();
   const scope = options?.scope ?? "app";
   const ttl = scope === "admin" ? ADMIN_TTL_MS : APP_TTL_MS;
   const token = crypto.randomBytes(32).toString("hex");
@@ -29,7 +29,7 @@ export async function createSession(
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + ttl).toISOString(),
   });
-  writeStore(store);
+  await writeStore(store);
   return { token, maxAgeSec: Math.floor(ttl / 1000) };
 }
 
@@ -37,7 +37,7 @@ export async function getSessionUser(): Promise<User | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const store = readStore();
+  const store = await readStore();
   const session = store.sessions.find(
     (item) =>
       item.token === token &&
@@ -52,7 +52,7 @@ export async function getAdminSessionUser(): Promise<User | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
   if (!token) return null;
-  const store = readStore();
+  const store = await readStore();
   const session = store.sessions.find(
     (item) =>
       item.token === token &&
@@ -85,7 +85,7 @@ export async function destroySession(scope: "app" | "admin" | "all" = "app") {
   const cookieStore = await cookies();
   const appToken = cookieStore.get(SESSION_COOKIE)?.value;
   const adminToken = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-  const store = readStore();
+  const store = await readStore();
   let changed = false;
   if ((scope === "app" || scope === "all") && appToken) {
     store.sessions = store.sessions.filter((session) => session.token !== appToken);
@@ -97,14 +97,14 @@ export async function destroySession(scope: "app" | "admin" | "all" = "app") {
     cookieStore.delete(ADMIN_SESSION_COOKIE);
     changed = true;
   }
-  if (changed) writeStore(store);
+  if (changed) await writeStore(store);
 }
 
 export async function destroyAllUserSessions(userId: string) {
   const cookieStore = await cookies();
-  const store = readStore();
+  const store = await readStore();
   store.sessions = store.sessions.filter((session) => session.userId !== userId);
-  writeStore(store);
+  await writeStore(store);
   cookieStore.delete(SESSION_COOKIE);
   cookieStore.delete(ADMIN_SESSION_COOKIE);
 }

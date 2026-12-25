@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Enter a valid email address." }, { status: 400 });
   }
   const email = parsed.data.email.toLowerCase();
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find((u) => !u.deletedAt && u.email.toLowerCase() === email);
   if (!user) {
     return NextResponse.json({ code: "OK", message: "If an account matches this email, a 30-minute reset link was sent." });
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     subject: "Reset your Good Realty password",
     text: `Use this link within 30 minutes to reset your Good Realty password: ${resetLink}`,
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({
     code: "OK",
     message: "If an account matches this email, a 30-minute reset link was sent.",

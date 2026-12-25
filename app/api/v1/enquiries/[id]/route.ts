@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid enquiry update." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const enquiry = store.enquiries.find((e) => e.id === id);
   if (!enquiry) return NextResponse.json({ code: "NOT_FOUND", message: "Enquiry not found." }, { status: 404 });
   const listing = store.listings.find((l) => l.id === enquiry.listingId);
@@ -52,6 +52,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     targetId: enquiry.id,
     details: JSON.stringify(parsed.data),
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: enquiry });
 }

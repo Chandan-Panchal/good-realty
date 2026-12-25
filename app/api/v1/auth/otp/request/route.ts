@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Enter a valid mobile number or email." }, { status: 400 });
   }
   const cleanId = parsed.data.identifier.toLowerCase().replace(/^\+91/, "").trim();
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find(
     (u) => !u.deletedAt && !u.suspended && (u.email.toLowerCase() === cleanId || u.phone === cleanId)
   );
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     const res = await sendSmsOtp({ phone: user.phone, code });
     mode = res.status;
   }
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json(
     {
       code: "OTP_SENT",

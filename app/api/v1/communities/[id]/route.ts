@@ -6,7 +6,7 @@ import { verifySameOrigin } from "@/lib/security";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const store = readStore();
+  const store = await readStore();
   const community = (store.communities || []).find((c) => c.id === id || c.slug === id);
   if (!community) return NextResponse.json({ code: "NOT_FOUND", message: "Community not found." }, { status: 404 });
 
@@ -68,7 +68,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const user = (await getSessionUser()) ?? (await getAdminSessionUser());
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
 
-  const store = readStore();
+  const store = await readStore();
   const community = (store.communities || []).find((c) => c.id === id);
   if (!community) return NextResponse.json({ code: "NOT_FOUND", message: "Community not found." }, { status: 404 });
   if (community.ownerId !== user.id && !user.roles.includes("admin")) {
@@ -86,7 +86,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid community update." }, { status: 400 });
 
   Object.assign(community, parsed.data, { updatedAt: new Date().toISOString() });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: community });
 }
 
@@ -98,7 +98,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const user = (await getSessionUser()) ?? (await getAdminSessionUser());
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
 
-  const store = readStore();
+  const store = await readStore();
   const community = (store.communities || []).find((c) => c.id === id);
   if (!community) return NextResponse.json({ code: "NOT_FOUND", message: "Community not found." }, { status: 404 });
   if (community.ownerId !== user.id && !user.roles.includes("admin")) {
@@ -114,6 +114,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     targetId: id,
     details: community.name,
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK" });
 }

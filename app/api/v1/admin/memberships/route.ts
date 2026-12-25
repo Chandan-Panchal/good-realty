@@ -9,7 +9,7 @@ import { dispatchNotification } from "@/lib/services/notifications";
 export async function GET() {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access required." }, { status: 403 });
-  const store = readStore();
+  const store = await readStore();
   const data = store.memberships.map((m) => {
     const user = store.users.find((u) => u.id === m.userId);
     return { ...m, userName: user?.name || "Unknown", userEmail: user?.email || "", userPhone: user?.phone || "" };
@@ -37,7 +37,7 @@ export async function PATCH(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid membership update." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const membership = store.memberships.find((m) => m.id === parsed.data.membershipId);
   if (!membership) return NextResponse.json({ code: "NOT_FOUND", message: "Membership application not found." }, { status: 404 });
 
@@ -94,6 +94,6 @@ export async function PATCH(request: NextRequest) {
     targetId: membership.id,
     details: JSON.stringify(parsed.data),
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: membership });
 }

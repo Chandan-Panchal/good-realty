@@ -19,7 +19,7 @@ export default async function SellerDashboard() {
   if (!user) redirect("/login?next=/seller");
   if (!user.roles.includes("lister") && !user.roles.includes("admin")) redirect("/");
 
-  const store = readStore();
+  const store = await readStore();
   const listings = store.listings.filter((listing) => listing.ownerId === user.id && !listing.deletedAt);
   const listingIds = new Set(listings.map((listing) => listing.id));
 

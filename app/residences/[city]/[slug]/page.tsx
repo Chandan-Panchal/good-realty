@@ -12,13 +12,13 @@ import { PropertyCard } from "@/components/property-card";
 export const dynamic = "force-dynamic";
 
 async function resolveListing(city: string, slug: string) {
-  const publicMatch = getPublicProperties().find(
+  const publicMatch = (await getPublicProperties()).find(
     (item) => item.city.toLowerCase() === city.toLowerCase() && item.slug === slug
   );
   if (publicMatch) return { property: publicMatch, isPrivate: false };
 
   // Allow authorized Private Circle members, owner, or admin to view private listing
-  const store = readStore();
+  const store = await readStore();
   const raw = store.listings.find(
     (l) => l.city.toLowerCase() === city.toLowerCase() && l.slug === slug && l.status === "LIVE" && !l.deletedAt
   );
@@ -67,7 +67,7 @@ export default async function Listing({ params }: { params: Promise<{ city: stri
   if (!resolved) notFound();
   const { property, isPrivate } = resolved;
   const l = property.listing;
-  const store = readStore();
+  const store = await readStore();
   const lister = store.users.find((u) => u.id === l.ownerId);
 
   const canonical = `https://www.goodrealty.in/residences/${city}/${slug}`;
@@ -96,7 +96,7 @@ export default async function Listing({ params }: { params: Promise<{ city: stri
     ],
   };
 
-  const similar = getPublicProperties()
+  const similar = (await getPublicProperties())
     .filter((p) => p.listing.id !== l.id && (p.city === l.city || p.listing.propertyType === l.propertyType))
     .slice(0, 3);
 

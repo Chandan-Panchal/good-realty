@@ -39,7 +39,7 @@ export default async function Residences({ searchParams }: { searchParams: Param
   const pageSize = 9;
   const page = Math.max(1, Number(query.page ?? 1));
 
-  let matches = getPublicProperties().filter(
+  let matches = (await getPublicProperties()).filter(
     (p) =>
       (!city || `${p.city} ${p.location} ${p.title}`.toLowerCase().includes(city)) &&
       p.listing.price >= budget * 10000000 &&

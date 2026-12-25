@@ -8,7 +8,7 @@ import { dispatchNotification } from "@/lib/services/notifications";
 export async function GET() {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access is required." }, { status: 403 });
-  return NextResponse.json({ code: "OK", data: readStore().verifications });
+  return NextResponse.json({ code: "OK", data: (await readStore()).verifications });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -30,7 +30,7 @@ export async function PATCH(request: NextRequest) {
   if (parsed.data.status === "REJECTED" && !parsed.data.reason.trim()) {
     return NextResponse.json({ code: "REASON_REQUIRED", message: "Provide a reason when rejecting verification." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const verification = store.verifications.find((item) => item.id === parsed.data.verificationId);
   if (!verification) return NextResponse.json({ code: "NOT_FOUND", message: "Verification not found." }, { status: 404 });
   verification.status = parsed.data.status;
@@ -64,6 +64,6 @@ export async function PATCH(request: NextRequest) {
     targetId: verification.id,
     details: parsed.data.reason || "Approved",
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: verification });
 }

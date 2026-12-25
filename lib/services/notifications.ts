@@ -14,7 +14,7 @@ export async function dispatchNotification(
   },
   existingStore?: Store
 ) {
-  const store = existingStore ?? readStore();
+  const store = existingStore ?? await readStore();
   store.notifications ??= [];
   const prefs = store.notificationPreferences?.find((p) => p.userId === params.userId);
   const now = new Date().toISOString();
@@ -73,7 +73,7 @@ export async function dispatchNotification(
   }
 
   if (!existingStore) {
-    writeStore(store);
+    await writeStore(store);
   }
 }
 
@@ -81,7 +81,7 @@ export async function notifyAllAdmins(
   params: { eventType: string; title: string; body: string; link?: string },
   existingStore?: Store
 ) {
-  const store = existingStore ?? readStore();
+  const store = existingStore ?? await readStore();
   const admins = store.users.filter((u) => u.roles.includes("admin") && !u.suspended && !u.deletedAt);
   for (const admin of admins) {
     await dispatchNotification(
@@ -98,6 +98,6 @@ export async function notifyAllAdmins(
     );
   }
   if (!existingStore) {
-    writeStore(store);
+    await writeStore(store);
   }
 }

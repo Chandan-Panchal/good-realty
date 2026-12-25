@@ -1,11 +1,10 @@
-# Database implementation status
+# Database architecture
 
-The repository currently uses Next.js App Router and its API routes, with a local JSON store in .data/store.json. No SQL migrations or Supabase configuration were found in the repository. The supplied PRD describes React/Vite and Express, which are not present in this checkout.
+The Next.js application uses two storage adapters:
 
-## Proposed schema
-proposed/001_marketplace.sql defines a relational starting point, including roles, listings, media metadata, verification documents, geography, enquiries, viewings, saved homes/searches, memberships, private access, events, RSVPs, audit history and consents. Foreign keys retain history by default. The price floor, unique slugs, user identity uniqueness and duplicate saved-home prevention are represented as constraints.
+- Local development stores the application state in `.data/store.json` and uploaded files in `.data/media/`.
+- Production stores the current application state as a versioned JSONB row in Supabase Postgres and media objects in the private `good-realty-media` Supabase Storage bucket.
 
-## Before deployment
-Inventory the actual Supabase schema and reconcile this proposal before applying anything. Test in a separate staging project with anonymized data. Existing JSON records use string IDs and need an explicit ID mapping and migration plan. No live database or cloud resources were changed.
+The JSONB database row preserves the existing `Store` model and the current authentication, listing, review, membership, and admin workflows while removing dependence on writable deployment disk. Updates use a version check to avoid silently overwriting another request's changes. A conflicting write returns an error for the request to be retried.
 
-The running application still uses the JSON store. Supabase integration, RLS policies, Express migration, R2 storage, verified lister submission gating, transactional audit enforcement, notifications, payment webhooks, exports/deletion and backup/restore configuration remain outstanding. Do not expose this proposed schema to application traffic until access policies and role tests are implemented and reviewed. Enable backups and PITR in the appropriate Supabase project and verify restoration in staging.
+Apply `supabase/migrations/012_vercel_persistent_storage.sql` and import the authoritative local state before enabling production traffic. See [PRODUCTION-STORAGE.md](./PRODUCTION-STORAGE.md) for environment variables and migration steps. The existing relational Supabase tables remain separate; this storage change does not migrate or alter their policies.

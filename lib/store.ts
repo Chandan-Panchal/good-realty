@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
+import { createSupabaseAdminClient } from "./supabase/admin";
 
 export type Role = "buyer" | "lister" | "member" | "admin";
 export type AdminSubRole = "super_admin" | "moderator" | "client_advisor" | "content_editor";
@@ -262,6 +263,21 @@ export type Store = {
 
 const dataDir = path.join(process.cwd(), ".data");
 const dataFile = path.join(dataDir, "store.json");
+const applicationStateTable = "good_realty_app_state";
+const applicationStateId = "primary";
+const remoteVersions = new WeakMap<Store, number>();
+
+function usesSupabaseStore() {
+  return process.env.NODE_ENV === "production";
+}
+
+function getSupabaseStoreClient() {
+  const client = createSupabaseAdminClient();
+  if (!client) {
+    throw new Error("Production data storage requires SUPABASE_URL and SUPABASE_SECRET_KEY.");
+  }
+  return client;
+}
 
 const CURATED_GALLERY = [
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
@@ -275,7 +291,6 @@ const CURATED_GALLERY = [
 ];
 
 function seed(): Store {
-  fs.mkdirSync(dataDir, { recursive: true });
   const now = new Date().toISOString();
   const adminPassword = bcrypt.hashSync("GoodRealty@2026", 12);
   const seedSellerPassword = bcrypt.hashSync("Seller@2026", 12);
@@ -640,8 +655,56 @@ function seed(): Store {
   };
 }
 
-function hydrateStore(raw: Store): Store {
-  const defaults = seed();
+function emptyStore(): Store {
+  return {
+    pendingSignups: [],
+    otpChallenges: [],
+    passwordResets: [],
+    media: [],
+    users: [],
+    listings: [],
+    listingStatusHistory: [],
+    enquiries: [],
+    viewings: [],
+    savedHomes: [],
+    savedSearches: [],
+    verifications: [],
+    memberships: [],
+    communities: [],
+    communityMembers: [],
+    privateAccess: [],
+    events: [],
+    rsvps: [],
+    launchBriefs: [],
+    notifications: [],
+    notificationPreferences: [],
+    consents: [],
+    sessions: [],
+    auditLog: [],
+    platformSettings: {
+      minPriceInr: 50000000,
+      minListingPhotos: 8,
+      slaResponseHours: 2,
+      launchCities: ["Gurugram", "Delhi", "Noida"],
+      maintenanceMode: false,
+    },
+  };
+}
+
+function hydrateStore(raw: Store, restoreDemoData: boolean): Store {
+  const defaults = restoreDemoData ? seed() : emptyStore();
+  raw.pendingSignups ??= [];
+  raw.media ??= [];
+  raw.users ??= defaults.users;
+  raw.listings ??= defaults.listings;
+  raw.enquiries ??= [];
+  raw.viewings ??= [];
+  raw.savedHomes ??= [];
+  raw.savedSearches ??= [];
+  raw.verifications ??= defaults.verifications;
+  raw.memberships ??= defaults.memberships;
+  raw.sessions ??= [];
+  raw.auditLog ??= [];
   raw.listingStatusHistory ??= [];
   raw.communities ??= [];
   raw.communityMembers ??= [];
@@ -662,37 +725,83 @@ function hydrateStore(raw: Store): Store {
       l.noReraReason = "Legacy freehold residential property (RERA exempt).";
     }
   }
-  for (const u of raw.users) {
-    if (u.roles.includes("admin") && !u.twoFactorSecret) {
-      u.twoFactorEnabled = true;
-      u.twoFactorSecret = "JBSWY3DPEHPK3PXP";
-      u.adminSubRole ??= "super_admin";
+  if (restoreDemoData) {
+    for (const u of raw.users) {
+      if (u.roles.includes("admin") && !u.twoFactorSecret) {
+        u.twoFactorEnabled = true;
+        u.twoFactorSecret = "JBSWY3DPEHPK3PXP";
+        u.adminSubRole ??= "super_admin";
+      }
     }
-  }
-  for (const seedUser of defaults.users) {
-    if (!raw.users.some((u) => u.id === seedUser.id)) {
-      raw.users.push(seedUser);
+    for (const seedUser of defaults.users) {
+      if (!raw.users.some((u) => u.id === seedUser.id)) {
+        raw.users.push(seedUser);
+      }
     }
-  }
-  for (const seedListing of defaults.listings) {
-    if (!raw.listings.some((l) => l.id === seedListing.id)) {
-      raw.listings.push(seedListing);
+    for (const seedListing of defaults.listings) {
+      if (!raw.listings.some((l) => l.id === seedListing.id)) {
+        raw.listings.push(seedListing);
+      }
     }
-  }
-  for (const seedMembership of defaults.memberships) {
-    if (!raw.memberships.some((m) => m.id === seedMembership.id)) {
-      raw.memberships.push(seedMembership);
+    for (const seedMembership of defaults.memberships) {
+      if (!raw.memberships.some((m) => m.id === seedMembership.id)) {
+        raw.memberships.push(seedMembership);
+      }
     }
-  }
-  for (const seedAccess of defaults.privateAccess ?? []) {
-    if (!raw.privateAccess.some((pa) => pa.id === seedAccess.id)) {
-      raw.privateAccess.push(seedAccess);
+    for (const seedAccess of defaults.privateAccess ?? []) {
+      if (!raw.privateAccess.some((pa) => pa.id === seedAccess.id)) {
+        raw.privateAccess.push(seedAccess);
+      }
     }
   }
   return raw;
 }
 
-export function readStore(): Store {
+function isStore(value: unknown): value is Store {
+  if (typeof value !== "object" || value === null) return false;
+  const state = value as Record<string, unknown>;
+  return (
+    Array.isArray(state.users) &&
+    Array.isArray(state.listings) &&
+    Array.isArray(state.enquiries) &&
+    Array.isArray(state.viewings) &&
+    Array.isArray(state.savedHomes) &&
+    Array.isArray(state.savedSearches) &&
+    Array.isArray(state.verifications) &&
+    Array.isArray(state.memberships) &&
+    Array.isArray(state.sessions) &&
+    Array.isArray(state.auditLog)
+  );
+}
+
+export async function readStore(): Promise<Store> {
+  if (usesSupabaseStore()) {
+    const client = getSupabaseStoreClient();
+    const { data, error } = await client
+      .from(applicationStateTable)
+      .select("state, version")
+      .eq("id", applicationStateId)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Failed to read application state from Supabase: ${error.message}`);
+    }
+    if (!data) {
+      throw new Error(
+        "Application state is not initialized in Supabase. Apply the storage migration and import the local store before deploying."
+      );
+    }
+    if (!isStore(data.state)) {
+      throw new Error("The Supabase application state row is missing required data.");
+    }
+    const version = Number(data.version);
+    if (!Number.isSafeInteger(version) || version < 1) {
+      throw new Error("The Supabase application state row has an invalid version.");
+    }
+    const store = hydrateStore(data.state, false);
+    remoteVersions.set(store, version);
+    return store;
+  }
+
   if (!fs.existsSync(dataFile)) {
     const initial = seed();
     fs.mkdirSync(dataDir, { recursive: true });
@@ -700,7 +809,7 @@ export function readStore(): Store {
     return initial;
   }
   const parsed = JSON.parse(fs.readFileSync(dataFile, "utf8")) as Store;
-  return hydrateStore(parsed);
+  return hydrateStore(parsed, true);
 }
 
 export function enforceListingDbConstraints(store: Store, listing: Listing) {
@@ -756,12 +865,39 @@ export function recordListingStatusHistory(
   });
 }
 
-export function writeStore(store: Store) {
+export async function writeStore(store: Store): Promise<void> {
   for (const listing of store.listings) {
     if (!listing.deletedAt) {
       enforceListingDbConstraints(store, listing);
     }
   }
+
+  if (usesSupabaseStore()) {
+    const expectedVersion = remoteVersions.get(store);
+    if (expectedVersion === undefined) {
+      throw new Error("Cannot persist application state without first reading it from Supabase.");
+    }
+    const { data, error } = await getSupabaseStoreClient()
+      .from(applicationStateTable)
+      .update({
+        state: store,
+        version: expectedVersion + 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", applicationStateId)
+      .eq("version", expectedVersion)
+      .select("version")
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Failed to write application state to Supabase: ${error.message}`);
+    }
+    if (!data) {
+      throw new Error("Application state changed during this request. Retry the operation.");
+    }
+    remoteVersions.set(store, expectedVersion + 1);
+    return;
+  }
+
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(dataFile, JSON.stringify(store, null, 2));
 }

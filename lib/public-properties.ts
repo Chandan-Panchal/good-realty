@@ -26,14 +26,14 @@ export function mapListingToProperty(l: Listing, maskAddress = false): PublicPro
   };
 }
 
-export function getPublicProperties(): PublicProperty[] {
-  return readStore()
+export async function getPublicProperties(): Promise<PublicProperty[]> {
+  return (await readStore())
     .listings.filter((l) => l.status === "LIVE" && !l.privateListing && !l.deletedAt)
     .map((l) => mapListingToProperty(l));
 }
 
-export function getMemberPrivateProperties(userId: string): PublicProperty[] {
-  const store = readStore();
+export async function getMemberPrivateProperties(userId: string): Promise<PublicProperty[]> {
+  const store = await readStore();
   const activeMembership = store.memberships.find(
     (m) =>
       m.userId === userId &&

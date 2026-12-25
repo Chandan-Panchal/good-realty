@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       { status: 429 }
     );
   }
-  const store = readStore();
+  const store = await readStore();
   const user = store.users.find(
     (item) => (item.email.toLowerCase() === identifier || item.phone === parsed.data.email) && !item.deletedAt
   );

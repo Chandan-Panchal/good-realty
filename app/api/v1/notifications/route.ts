@@ -7,7 +7,7 @@ import { verifySameOrigin } from "@/lib/security";
 export async function GET() {
   const user = (await getSessionUser()) ?? (await getAdminSessionUser());
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const list = (store.notifications || [])
     .filter((n) => n.userId === user.id && n.channel === "in_app")
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -44,7 +44,7 @@ export async function PATCH(request: NextRequest) {
     .safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid request." }, { status: 400 });
 
-  const store = readStore();
+  const store = await readStore();
   const now = new Date().toISOString();
   if (parsed.data.markAllRead) {
     for (const n of store.notifications || []) {
@@ -63,6 +63,6 @@ export async function PATCH(request: NextRequest) {
       updatedAt: now,
     });
   }
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK" });
 }

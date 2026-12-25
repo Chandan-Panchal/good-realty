@@ -9,7 +9,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
   const cookieStore = await cookies();
   const currentToken = cookieStore.get(SESSION_COOKIE)?.value;
-  const store = readStore();
+  const store = await readStore();
   const sessions = store.sessions
     .filter((s) => s.userId === user.id && new Date(s.expiresAt).getTime() > Date.now())
     .map((s) => ({

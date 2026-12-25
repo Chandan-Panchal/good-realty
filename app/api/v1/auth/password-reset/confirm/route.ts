@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ code: "WEAK_PASSWORD", message: "Choose a stronger, non-breached password." }, { status: 400 });
   }
   const tokenHash = crypto.createHash("sha256").update(parsed.data.token).digest("hex");
-  const store = readStore();
+  const store = await readStore();
   const record = store.passwordResets?.find(
     (r) => r.tokenHash === tokenHash && !r.usedAt && r.expiresAt > Date.now()
   );
@@ -44,6 +44,6 @@ export async function POST(request: NextRequest) {
     targetId: user.id,
     details: "All active sessions revoked",
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", message: "Password updated. Sign in with your new password." });
 }

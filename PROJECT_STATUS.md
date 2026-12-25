@@ -2,7 +2,7 @@
 
 **Repository:** `C:\Users\DELL\Desktop\demo-Dec`  
 **Stack:** Next.js 15 App Router (TypeScript) · Supabase JS + PostgreSQL Migrations · Zod · bcryptjs  
-**Current Data Layer:** File-backed JSON store (`.data/store.json` + `.data/media/`) with Supabase Auth connectivity configured via `.env.local`  
+**Current Data Layer:** Local development uses `.data/store.json` + `.data/media/`; production uses Supabase Postgres JSONB state and private Supabase Storage
 **Target PRD Architecture:** Monorepo split (`goodrealty.in` Next.js marketing site, `app.goodrealty.in` buyer/lister/member app, `admin.goodrealty.in` 2FA admin console, `api.goodrealty.in` Express API, Supabase PostgreSQL with RLS, Cloudflare R2 media).
 
 ---

@@ -7,7 +7,7 @@ import { verifySameOrigin } from "@/lib/security";
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({
     code: "OK",
     data: store.savedSearches.filter((s) => s.userId === user.id),
@@ -30,12 +30,12 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid saved search payload." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const existing = store.savedSearches.find((s) => s.userId === user.id && s.query === parsed.data.query);
   if (existing) {
     existing.frequency = parsed.data.frequency;
     if (parsed.data.name) existing.name = parsed.data.name;
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ code: "OK", data: existing });
   }
   const entry = {
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     createdAt: new Date().toISOString(),
   };
   store.savedSearches.push(entry);
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: entry }, { status: 201 });
 }
 
@@ -58,8 +58,8 @@ export async function DELETE(request: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
   const id = request.nextUrl.searchParams.get("id");
-  const store = readStore();
+  const store = await readStore();
   store.savedSearches = store.savedSearches.filter((s) => !(s.userId === user.id && s.id === id));
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK" });
 }

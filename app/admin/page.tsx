@@ -24,7 +24,7 @@ export default async function AdminDashboard() {
   const user = await requireRole(["admin"]);
   if (!user) redirect("/admin/login?next=/admin");
 
-  const store = readStore();
+  const store = await readStore();
   const listings = store.listings.filter((l) => !l.deletedAt);
   const pending = listings.filter((l) => l.status === "IN_REVIEW");
   const privateListings = listings.filter((l) => l.privateListing);

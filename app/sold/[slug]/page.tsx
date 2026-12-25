@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function SoldListingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((l) => l.slug === slug && l.status === "SOLD" && !l.deletedAt);
   if (!listing) notFound();
 

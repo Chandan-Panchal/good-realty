@@ -7,7 +7,7 @@ import { verifySameOrigin } from "@/lib/security";
 export async function GET() {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access required." }, { status: 403 });
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({
     code: "OK",
     data: { launchBriefs: store.launchBriefs || [], events: store.events || [] },
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Check content fields." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const now = new Date().toISOString();
   if (parsed.data.kind === "brief") {
     store.launchBriefs ??= [];
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       targetId: brief.id,
       details: brief.title,
     });
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ code: "OK", data: brief }, { status: 201 });
   } else {
     store.events ??= [];
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       targetId: evt.id,
       details: evt.title,
     });
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ code: "OK", data: evt }, { status: 201 });
   }
 }

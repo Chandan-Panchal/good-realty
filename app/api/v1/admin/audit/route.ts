@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access required." }, { status: 403 });
   const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") || 1));
   const pageSize = Math.min(100, Math.max(1, Number(request.nextUrl.searchParams.get("pageSize") || 50)));
-  const store = readStore();
+  const store = await readStore();
   const sorted = [...store.auditLog].reverse();
   const total = sorted.length;
   const data = sorted.slice((page - 1) * pageSize, page * pageSize);

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function PrivateListingsPage() {
   const user = await getSessionUser();
-  const memberListings = user ? getMemberPrivateProperties(user.id) : [];
+  const memberListings = user ? await getMemberPrivateProperties(user.id) : [];
 
   return (
     <main>

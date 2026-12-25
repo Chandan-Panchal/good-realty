@@ -6,7 +6,7 @@ import { verifySameOrigin } from "@/lib/security";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((item) => (item.id === id || item.slug === id) && !item.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
 
@@ -38,7 +38,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 
   if (!isOwnerOrAdmin && listing.status === "LIVE") {
     listing.viewCount = (listing.viewCount || 0) + 1;
-    writeStore(store);
+    await writeStore(store);
   }
 
   const sanitized =
@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const { id } = await context.params;
   const user = (await getSessionUser()) ?? (await getAdminSessionUser());
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in to continue." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((item) => item.id === id && !item.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
   if (listing.ownerId !== user.id && !user.roles.includes("admin")) {
@@ -99,7 +99,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   }
   Object.assign(listing, changes, { updatedAt: new Date().toISOString() });
   if (listing.status !== "DRAFT" && !user.roles.includes("admin")) listing.status = "DRAFT";
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: listing });
 }
 
@@ -110,7 +110,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   const { id } = await context.params;
   const user = (await getSessionUser()) ?? (await getAdminSessionUser());
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in to continue." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((item) => item.id === id && !item.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
   if (listing.ownerId !== user.id && !user.roles.includes("admin")) {
@@ -126,6 +126,6 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     targetId: listing.id,
     details: "Listing withdrawn/archived by owner",
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK" });
 }

@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   if (payload.event === "payment_link.paid" || payload.event === "payment.captured") {
     const refId = payload.payload?.payment_link?.entity?.reference_id || payload.payload?.payment_link?.entity?.id;
     const paymentId = payload.payload?.payment?.entity?.id || refId || "razorpay-paid";
-    const store = readStore();
+    const store = await readStore();
     const membership = store.memberships.find((m) => m.paymentReference === refId || m.id === refId);
     if (membership) {
       membership.status = "ACTIVE";
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
         targetId: membership.id,
         details: `Payment reference ${paymentId}`,
       });
-      writeStore(store);
+      await writeStore(store);
     }
   }
   return NextResponse.json({ code: "OK" });

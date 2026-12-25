@@ -19,8 +19,8 @@ export default async function BuyerDashboard() {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/buyer");
 
-  const store = readStore();
-  const publicProps = getPublicProperties();
+  const store = await readStore();
+  const publicProps = await getPublicProperties();
   const savedIds = new Set(store.savedHomes.filter((item) => item.userId === user.id).map((item) => item.listingId));
   const savedProperties = publicProps.filter((p) => savedIds.has(p.listing.id));
 
@@ -46,7 +46,7 @@ export default async function BuyerDashboard() {
   const rmUser = membership?.relationshipManagerId
     ? store.users.find((u) => u.id === membership.relationshipManagerId)
     : null;
-  const privateListings = getMemberPrivateProperties(user.id);
+  const privateListings = await getMemberPrivateProperties(user.id);
   const notifications = (store.notifications || [])
     .filter((n) => n.userId === user.id && n.channel === "in_app")
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());

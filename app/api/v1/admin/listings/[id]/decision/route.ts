@@ -20,7 +20,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Provide a valid decision." }, { status: 400 });
   const { id } = await context.params;
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((item) => item.id === id && !item.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
   if (listing.status !== "IN_REVIEW") {
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
 
-  writeStore(store);
+  await writeStore(store);
   revalidatePath("/", "layout");
   return NextResponse.json({ code: "OK", data: listing });
 }

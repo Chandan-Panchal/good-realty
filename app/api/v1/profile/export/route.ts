@@ -5,7 +5,7 @@ import { readStore } from "@/lib/store";
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const payload = {
     exportedAt: new Date().toISOString(),
     profile: {

@@ -7,7 +7,7 @@ import { verifySameOrigin } from "@/lib/security";
 export async function GET() {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access required." }, { status: 403 });
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({ code: "OK", data: store.platformSettings });
 }
 
@@ -31,7 +31,7 @@ export async function PATCH(request: NextRequest) {
       { status: 400 }
     );
   }
-  const store = readStore();
+  const store = await readStore();
   store.platformSettings = {
     ...(store.platformSettings || {
       minPriceInr: 50000000,
@@ -49,6 +49,6 @@ export async function PATCH(request: NextRequest) {
     targetId: "platform",
     details: JSON.stringify(parsed.data),
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: store.platformSettings });
 }

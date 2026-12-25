@@ -26,7 +26,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid update." }, { status: 400 });
   }
   const { id } = await context.params;
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((l) => l.id === id && !l.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
   const changes = Object.fromEntries(
@@ -82,7 +82,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     targetId: id,
     details: "",
   });
-  writeStore(store);
+  await writeStore(store);
   revalidatePath("/", "layout");
   return NextResponse.json({ code: "OK", data: listing });
 }
@@ -94,7 +94,7 @@ export async function DELETE(request: NextRequest, context: Context) {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Admin access required." }, { status: 403 });
   const { id } = await context.params;
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((l) => l.id === id && !l.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Listing not found." }, { status: 404 });
   const oldStatus = listing.status;
@@ -115,7 +115,7 @@ export async function DELETE(request: NextRequest, context: Context) {
     targetId: id,
     details: "Archived",
   });
-  writeStore(store);
+  await writeStore(store);
   revalidatePath("/", "layout");
   return NextResponse.json({ code: "OK" });
 }

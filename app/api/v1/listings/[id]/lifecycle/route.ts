@@ -12,7 +12,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required" }, { status: 401 });
   const { id } = await params;
   const body = await request.json().catch(() => null);
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find((l) => l.id === id && !l.deletedAt);
   if (!listing) return NextResponse.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });
   if (listing.ownerId !== user.id && !user.roles.includes("admin")) {
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     targetId: id,
     details: `Transitioned from ${oldStatus} to ${body.status}`,
   });
-  writeStore(store);
+  await writeStore(store);
   revalidatePath("/", "layout");
   return NextResponse.json({ code: "OK", data: listing });
 }

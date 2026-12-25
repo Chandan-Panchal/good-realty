@@ -8,7 +8,7 @@ export async function GET() {
   if (!(await requireRole(["admin"]))) {
     return NextResponse.json({ code: "FORBIDDEN", message: "Forbidden" }, { status: 403 });
   }
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({ code: "OK", data: { enquiries: store.enquiries, viewings: store.viewings } });
 }
 
@@ -27,7 +27,7 @@ export async function PATCH(request: NextRequest) {
     })
     .safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid update" }, { status: 400 });
-  const store = readStore();
+  const store = await readStore();
   const item = store[parsed.data.kind].find((x) => x.id === parsed.data.id);
   if (!item) return NextResponse.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });
   if (
@@ -48,6 +48,6 @@ export async function PATCH(request: NextRequest) {
     targetId: item.id,
     details: JSON.stringify(parsed.data),
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK" });
 }

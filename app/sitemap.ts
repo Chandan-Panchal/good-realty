@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 const base = "https://www.goodrealty.in";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = [
     "",
     "/residences",
@@ -32,7 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/builder-floors",
     "/plots",
   ];
-  const publicListings = getPublicProperties();
+  const publicListings = await getPublicProperties();
   return [
     ...routes.map((path) => ({
       url: `${base}${path}`,

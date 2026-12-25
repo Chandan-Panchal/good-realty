@@ -38,12 +38,12 @@ export async function PATCH(request: NextRequest) {
     .strict()
     .safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Enter a valid name and phone" }, { status: 400 });
-  const store = readStore();
+  const store = await readStore();
   if (store.users.some((u) => u.id !== user.id && u.phone === parsed.data.phone && !u.deletedAt)) {
     return NextResponse.json({ code: "CONFLICT", message: "Phone already in use" }, { status: 409 });
   }
   const record = store.users.find((u) => u.id === user.id)!;
   Object.assign(record, parsed.data);
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK" });
 }

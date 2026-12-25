@@ -12,7 +12,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in to request membership." }, { status: 401 });
 
   const { id } = await params;
-  const store = readStore();
+  const store = await readStore();
   const community = (store.communities || []).find((c) => c.id === id);
   if (!community) return NextResponse.json({ code: "NOT_FOUND", message: "Community not found." }, { status: 404 });
   if (community.ownerId === user.id) {
@@ -58,6 +58,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     );
   }
 
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: member }, { status: 201 });
 }

@@ -5,7 +5,7 @@ import { readStore } from "@/lib/store";
 export async function GET(request: NextRequest) {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access required." }, { status: 403 });
-  const store = readStore();
+  const store = await readStore();
   const slaHours = store.platformSettings?.slaResponseHours ?? 2;
   const slaCutoffMs = slaHours * 60 * 60 * 1000;
   const now = Date.now();

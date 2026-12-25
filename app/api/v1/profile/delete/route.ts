@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   }
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in required." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   const record = store.users.find((u) => u.id === user.id);
   if (!record) return NextResponse.json({ code: "NOT_FOUND", message: "User not found." }, { status: 404 });
   const now = new Date();
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     targetId: user.id,
     details: `30-day DPDP grace period until ${deleteAfter}`,
   });
-  writeStore(store);
+  await writeStore(store);
   await destroyAllUserSessions(user.id);
   return NextResponse.json({
     code: "OK",

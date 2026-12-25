@@ -6,7 +6,7 @@ import { slugifyListingTitle } from "@/lib/listing-schema";
 import { verifySameOrigin } from "@/lib/security";
 
 export async function GET() {
-  const store = readStore();
+  const store = await readStore();
   const user = (await getSessionUser()) ?? (await getAdminSessionUser());
   const communities = (store.communities || []).map((c) => {
     const owner = store.users.find((u) => u.id === c.ownerId);
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Check community name and description." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const id = uid("comm");
   const now = new Date().toISOString();
   const community = {
@@ -75,6 +75,6 @@ export async function POST(request: NextRequest) {
     targetId: community.id,
     details: community.name,
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: community }, { status: 201 });
 }

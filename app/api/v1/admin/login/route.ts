@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  const store = readStore();
+  const store = await readStore();
   const idLower = parsed.data.identifier.toLowerCase();
   const user = store.users.find(
     (u) =>
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     targetId: user.id,
     details: `Admin 2FA sign-in from ${ip}`,
   });
-  writeStore(store);
+  await writeStore(store);
 
   const { token, maxAgeSec } = await createSession(user.id, {
     scope: "admin",

@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Enter the six-digit code." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const email = parsed.data.email.toLowerCase();
   const pending = store.pendingSignups?.find((p) => p.email === email);
   if (!pending || pending.expiresAt < Date.now() || pending.attempts >= 5) {
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   }
   pending.attempts++;
   if (!matchesCode(parsed.data.code, pending.codeHash)) {
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ code: "INVALID_CODE", message: "Incorrect code." }, { status: 400 });
   }
   if (store.users.some((u) => !u.deletedAt && (u.email.toLowerCase() === email || u.phone === pending.phone))) {
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     },
     store
   );
-  writeStore(store);
+  await writeStore(store);
   const { token, maxAgeSec } = await createSession(user.id, {
     scope: "app",
     userAgent: request.headers.get("user-agent") || "Browser",

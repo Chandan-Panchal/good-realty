@@ -7,7 +7,7 @@ import { verifySameOrigin } from "@/lib/security";
 export async function GET() {
   const admin = await requireRole(["admin"]);
   if (!admin) return NextResponse.json({ code: "FORBIDDEN", message: "Administrator access required." }, { status: 403 });
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({
     code: "OK",
     data: {
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid private access request." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const membership = store.memberships.find((m) => m.id === parsed.data.membershipId);
   const listing = store.listings.find((l) => l.id === parsed.data.listingId && l.privateListing && !l.deletedAt);
   if (!membership || !listing) {
@@ -60,6 +60,6 @@ export async function POST(request: NextRequest) {
     targetId: listing.id,
     details: `Membership ${membership.id} (${membership.userId})`,
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: grant });
 }

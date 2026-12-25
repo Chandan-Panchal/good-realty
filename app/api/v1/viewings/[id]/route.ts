@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!parsed.success) {
     return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid viewing update." }, { status: 400 });
   }
-  const store = readStore();
+  const store = await readStore();
   const viewing = store.viewings.find((v) => v.id === id);
   if (!viewing) return NextResponse.json({ code: "NOT_FOUND", message: "Viewing not found." }, { status: 404 });
   const listing = store.listings.find((l) => l.id === viewing.listingId);
@@ -85,6 +85,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     targetId: viewing.id,
     details: JSON.stringify(parsed.data),
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: viewing });
 }

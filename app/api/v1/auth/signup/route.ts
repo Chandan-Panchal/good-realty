@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  const store = readStore();
+  const store = await readStore();
   if (store.users.some((u) => !u.deletedAt && (u.email.toLowerCase() === d.email || u.phone === d.phone))) {
     return NextResponse.json({ code: "CONFLICT", message: "An account already exists with this email or phone." }, { status: 409 });
   }
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ code: "EMAIL_UNAVAILABLE", message: "Unable to send email. Please try again later." }, { status: 503 });
   }
-  const fresh = readStore();
+  const fresh = await readStore();
   fresh.pendingSignups = (fresh.pendingSignups || []).filter((p) => p.email !== d.email);
   const inWindow = existing && now - existing.windowStart < 3600000;
   fresh.pendingSignups.push({
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     sends: inWindow ? existing.sends + 1 : 1,
     windowStart: inWindow ? existing.windowStart : now,
   });
-  writeStore(fresh);
+  await writeStore(fresh);
   return NextResponse.json(
     {
       code: "OTP_SENT",

@@ -62,7 +62,7 @@ export default async function ResidenceType({
   const data = types[type];
   if (!data) notFound();
   const cityFilter = city?.toLowerCase() || "";
-  const listings = getPublicProperties().filter(
+  const listings = (await getPublicProperties()).filter(
     (p) => p.listing.propertyType === data.key && (!cityFilter || p.city.toLowerCase() === cityFilter)
   );
   return (

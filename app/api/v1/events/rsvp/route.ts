@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     .safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid RSVP." }, { status: 400 });
 
-  const store = readStore();
+  const store = await readStore();
   const membership = store.memberships.find((m) => m.userId === user.id && ["ACTIVE", "PAID"].includes(m.status));
   if (!membership) {
     return NextResponse.json({ code: "FORBIDDEN", message: "Active Private Circle membership required." }, { status: 403 });
@@ -33,6 +33,6 @@ export async function POST(request: NextRequest) {
     createdAt: new Date().toISOString(),
   };
   store.rsvps.push(rsvp);
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: rsvp }, { status: 201 });
 }

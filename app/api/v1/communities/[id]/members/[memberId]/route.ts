@@ -24,7 +24,7 @@ export async function PATCH(
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ code: "VALIDATION_ERROR", message: "Invalid action." }, { status: 400 });
 
-  const store = readStore();
+  const store = await readStore();
   const community = (store.communities || []).find((c) => c.id === id);
   if (!community) return NextResponse.json({ code: "NOT_FOUND", message: "Community not found." }, { status: 404 });
 
@@ -47,7 +47,7 @@ export async function PATCH(
       targetId: community.id,
       details: `Removed buyer ${membership.buyerId}`,
     });
-    writeStore(store);
+    await writeStore(store);
     return NextResponse.json({ code: "OK" });
   }
 
@@ -84,6 +84,6 @@ export async function PATCH(
     targetId: community.id,
     details: `Buyer ${membership.buyerId}`,
   });
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: membership });
 }

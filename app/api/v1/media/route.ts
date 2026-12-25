@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
 import { requireRole } from "@/lib/auth";
 import { readStore, writeStore, uid } from "@/lib/store";
+import { deleteMedia, writeMedia } from "@/lib/media-storage";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   const user = await requireRole(["lister", "admin"]);
@@ -17,11 +16,18 @@ export async function POST(request: NextRequest) {
     bytes.subarray(4,8).toString() === "ftyp" ? "video/mp4" : "";
   if (!type || type !== file.type) return NextResponse.json({ message: "Use JPEG, PNG, PDF or MP4 files" }, { status: 400 });
   const id = uid("media");
-  const dir = path.join(process.cwd(), ".data", "media");
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, id), bytes);
-  const store = readStore();
+  const store = await readStore();
   (store.media ??= []).push({ id, ownerId: user.id, type, name: file.name, purpose: form?.get("purpose") === "verification" ? "verification" : "listing" });
-  writeStore(store);
+  await writeMedia(id, bytes, type);
+  try {
+    await writeStore(store);
+  } catch (error) {
+    try {
+      await deleteMedia(id);
+    } catch (cleanupError) {
+      console.error("Failed to roll back an unregistered media upload.", cleanupError);
+    }
+    throw error;
+  }
   return NextResponse.json({ url: "/api/v1/media/" + id }, { status: 201 });
 }

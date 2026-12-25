@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED", message: "Sign in to continue." }, { status: 401 });
-  const store = readStore();
+  const store = await readStore();
   return NextResponse.json({ code: "OK", data: {
     savedHomes: store.savedHomes.filter(item => item.userId === user.id),
     savedSearches: store.savedSearches.filter(item => item.userId === user.id),

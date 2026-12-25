@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  const store = readStore();
+  const store = await readStore();
   const listing = store.listings.find(
     (item) => (item.id === parsed.data.listingId || item.slug === parsed.data.listingId) && !item.deletedAt
   );
@@ -90,6 +90,6 @@ export async function POST(request: NextRequest) {
     },
     store
   );
-  writeStore(store);
+  await writeStore(store);
   return NextResponse.json({ code: "OK", data: viewing }, { status: 201 });
 }

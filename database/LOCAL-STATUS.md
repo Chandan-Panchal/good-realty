@@ -1,15 +1,7 @@
-# Local database status
+# Local and production storage status
 
-The application uses Next.js routes and .data/store.json. No linked Supabase configuration was found. The proposed migration is not an export of a live schema.
+Local development continues to use `.data/store.json` and `.data/media/`. Production uses Supabase Postgres for the versioned application-state row and a private Supabase Storage bucket for uploaded media. The application selects the production adapters when `NODE_ENV=production`; it does not fall back to local disk if Supabase is unavailable.
 
-## Proposed relationships
+Migration `supabase/migrations/012_vercel_persistent_storage.sql` creates the state table and private media bucket. `scripts/import-local-store-to-supabase.mjs` imports the local state and media without overwriting an existing state row.
 
-users -> user_roles, lister_profiles, listings, saved_homes, saved_searches, memberships, consents
-cities -> localities -> listings -> listing_media, enquiries, viewings, listing_status_history
-lister_profiles -> verification_documents; memberships and listings -> private_access; events -> rsvps
-
-## Status
-
-No remote schema was inspected or changed. The proposed migration has only static reference checks. Supabase Auth, PostgreSQL integration, R2 and application migration remain incomplete. Do not deploy the proposed migration.
-
-Environment placeholders contain no actual credentials.
+No remote database was changed as part of this code change. Apply the migration and run the import with the intended Supabase project before deploying. See [PRODUCTION-STORAGE.md](./PRODUCTION-STORAGE.md).

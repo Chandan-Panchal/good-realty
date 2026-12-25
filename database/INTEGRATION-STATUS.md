@@ -1,21 +1,7 @@
 # Supabase integration status
 
-Local project URL and publishable key are configured. The Supabase JavaScript client is installed.
+The application uses the existing Supabase client helpers for Supabase Auth-related endpoints. Its existing custom authentication, sessions, dashboards, listings, enquiries, and admin workflow continue to use the `Store` model.
 
-Implemented locally:
-- Server and browser Supabase client helpers.
-- Read-only Supabase Auth health endpoint at /api/v1/health/supabase.
-- Validated Supabase Auth signup endpoint at /api/v1/auth/supabase-signup. It stores name and phone as Auth metadata only.
+For production persistence, that model is now stored as a versioned JSONB row in Supabase Postgres. Uploaded listing and verification media use a private Supabase Storage bucket and continue to be served through the existing authorization-aware media API route. Local development retains `.data/store.json` and `.data/media/`.
 
-Still using the JSON store:
-- Existing login, sessions, dashboards, listings, enquiries and admin workflow.
-- Signup UI is not switched to the new endpoint.
-
-Pending:
-- Actual Supabase connectivity check in this environment.
-- Auth email/redirect configuration in Supabase dashboard.
-- Production profile/roles schema and reviewed RLS policies.
-- Database migrations and migration execution.
-- Cloudflare R2 and private signed media routes.
-
-No remote database change was performed. Do not treat the proposed schema as production-ready.
+Required production configuration and the one-time data migration are documented in [PRODUCTION-STORAGE.md](./PRODUCTION-STORAGE.md). The migration has not been applied to a remote project by this code change.
